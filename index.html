@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Good Standing Calc</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            font-weight: 600;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 30px;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .upload-subtext {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .data-preview {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .data-preview pre {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #333;
+        }
+
+        .good-standing-results {
+            background: #fff5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .student-card {
+            background: white;
+            border-left: 4px solid #dc2626;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .student-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #dc2626;
+            margin-bottom: 8px;
+        }
+
+        .student-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .reinstatement-date {
+            font-weight: 500;
+            color: #059669;
+        }
+
+        .no-issues {
+            text-align: center;
+            color: #059669;
+            font-size: 1.1rem;
+            padding: 20px;
+        }
+
+        .holiday-config {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px solid #e0e7ff;
+        }
+
+        .holiday-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .holiday-item input[type="date"],
+        .holiday-item input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .holiday-item input[type="text"] {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .holiday-config h2, .holiday-config h3 {
+            color: #4f46e5;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-area {
+                padding: 40px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Good Standing Calculator</h1>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📄</div>
+            <div class="upload-text">Drop your Chronicle CSV file here</div>
+            <div class="upload-subtext">or click to browse</div>
+            <button class="btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
+        </div>
+        
+        <input type="file" id="fileInput" class="file-input" accept=".csv" />
+        
+        <div class="holiday-config" id="holidayConfig" style="display: none;">
+            <h2>School Holiday Configuration</h2>
+            <div style="margin-bottom: 20px;">
+                <label style="display: flex; align-items: center; margin-bottom: 10px;">
+                    <input type="checkbox" id="useSchoolWeeks" style="margin-right: 10px;"> 
+                    Use school weeks (exclude holidays and weekends)
+                </label>
+                <div class="upload-subtext">When enabled, the 5-week calculation will only count school days, excluding holidays and weekends.</div>
+                <div class="upload-subtext" style="color: #059669; margin-top: 5px;">✓ Settings are automatically saved in your browser</div>
+            </div>
+            
+            <div id="holidayPeriods" style="display: none;">
+                <h3>Holiday Periods</h3>
+                <div id="holidayList">
+                    <!-- Holiday items will be loaded from localStorage or defaults -->
+                </div>
+                <button class="btn" onclick="addHolidayPeriod()">Add Holiday Period</button>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <h2>Good Standing Analysis</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="recordCount">0</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="studentsAtRisk">0</div>
+                    <div class="stat-label">Students at Risk</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="calculationMode">Calendar Weeks</div>
+                    <div class="stat-label">Calculation Mode</div>
+                </div>
+            </div>
+            <div class="good-standing-results" id="goodStandingResults"></div>
+        </div>
+    </div>
+
+    <script src="goodStandingCalculator.js"></script>
+    <script src="schoolCalendar.js"></script>
+    <script>
+        let csvData = [];
+        let holidayCounter = 1;
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const results = document.getElementById('results');
+        const recordCount = document.getElementById('recordCount');
+        const studentsAtRisk = document.getElementById('studentsAtRisk');
+        const calculationMode = document.getElementById('calculationMode');
+        const goodStandingResults = document.getElementById('goodStandingResults');
+        const holidayConfig = document.getElementById('holidayConfig');
+        const useSchoolWeeks = document.getElementById('useSchoolWeeks');
+        const holidayPeriods = document.getElementById('holidayPeriods');
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        });
+
+        function handleFile(file) {
+            if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+                alert('Please select a CSV file');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const csvText = e.target.result;
+                parseCSV(csvText);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const headers = lines[0].split(',').map(header => header.trim());
+            
+            csvData = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',');
+                const record = {};
+                
+                headers.forEach((header, index) => {
+                    record[header] = values[index] ? values[index].trim() : '';
+                });
+                
+                csvData.push(record);
+            }
+            
+            displayResults();
+        }
+
+
+        // Local storage functions
+        function saveSettings() {
+            const settings = {
+                useSchoolWeeks: useSchoolWeeks.checked,
+                holidays: []
+            };
+            
+            const holidayItems = document.querySelectorAll('.holiday-item');
+            holidayItems.forEach(item => {
+                const inputs = item.querySelectorAll('input');
+                const startDate = inputs[0].value;
+                const endDate = inputs[1].value;
+                const name = inputs[2].value;
+                
+                if (startDate || endDate || name) {
+                    settings.holidays.push({
+                        startDate,
+                        endDate,
+                        name
+                    });
+                }
+            });
+            
+            localStorage.setItem('goodStandingSettings', JSON.stringify(settings));
+        }
+
+        function loadSettings() {
+            try {
+                const savedSettings = localStorage.getItem('goodStandingSettings');
+                if (!savedSettings) {
+                    // No saved settings, use defaults
+                    addDefaultHoliday();
+                    return;
+                }
+                
+                const settings = JSON.parse(savedSettings);
+                
+                // Load checkbox status
+                useSchoolWeeks.checked = settings.useSchoolWeeks || false;
+                holidayPeriods.style.display = useSchoolWeeks.checked ? 'block' : 'none';
+                
+                // Clear existing holidays
+                const holidayList = document.getElementById('holidayList');
+                holidayList.innerHTML = '';
+                
+                // Load holiday periods
+                if (settings.holidays && settings.holidays.length > 0) {
+                    settings.holidays.forEach((holiday, index) => {
+                        const holidayDiv = document.createElement('div');
+                        holidayDiv.className = 'holiday-item';
+                        holidayDiv.innerHTML = `
+                            <input type="date" placeholder="Start Date" value="${holiday.startDate || ''}">
+                            <input type="date" placeholder="End Date" value="${holiday.endDate || ''}">
+                            <input type="text" placeholder="Holiday Name" value="${holiday.name || ''}">
+                            ${index > 0 ? '<button onclick="removeHolidayPeriod(this)" style="background: #dc2626; margin-left: 10px;">Remove</button>' : ''}
+                        `;
+                        holidayList.appendChild(holidayDiv);
+                        
+                        // Add event listeners for auto-save
+                        const inputs = holidayDiv.querySelectorAll('input');
+                        inputs.forEach(input => {
+                            input.addEventListener('change', saveSettings);
+                        });
+                    });
+                    holidayCounter = settings.holidays.length;
+                } else {
+                    // Add default holiday if none saved
+                    addDefaultHoliday();
+                }
+            } catch (error) {
+                console.warn('Failed to load settings from localStorage:', error);
+                addDefaultHoliday();
+            }
+        }
+
+        function addDefaultHoliday() {
+            const holidayList = document.getElementById('holidayList');
+            const defaultHoliday = document.createElement('div');
+            defaultHoliday.className = 'holiday-item';
+            defaultHoliday.innerHTML = `
+                <input type="date" placeholder="Start Date" value="2025-09-22">
+                <input type="date" placeholder="End Date" value="2025-10-06">
+                <input type="text" placeholder="Holiday Name" value="Term 3 Break">
+            `;
+            holidayList.appendChild(defaultHoliday);
+            
+            // Add event listeners for auto-save
+            const inputs = defaultHoliday.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('change', saveSettings);
+            });
+            
+            holidayCounter = 1;
+        }
+
+        // Holiday management functions
+        function addHolidayPeriod() {
+            holidayCounter++;
+            const holidayList = document.getElementById('holidayList');
+            const newHoliday = document.createElement('div');
+            newHoliday.className = 'holiday-item';
+            newHoliday.innerHTML = `
+                <input type="date" placeholder="Start Date" id="holiday${holidayCounter}Start">
+                <input type="date" placeholder="End Date" id="holiday${holidayCounter}End">
+                <input type="text" placeholder="Holiday Name" id="holiday${holidayCounter}Name">
+                <button onclick="removeHolidayPeriod(this)" style="background: #dc2626; margin-left: 10px;">Remove</button>
+            `;
+            holidayList.appendChild(newHoliday);
+            
+            // Add event listeners for auto-save
+            const inputs = newHoliday.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('change', saveSettings);
+            });
+            
+            saveSettings();
+        }
+
+        function removeHolidayPeriod(button) {
+            button.parentElement.remove();
+            saveSettings();
+        }
+
+        function getConfiguredHolidays() {
+            if (!useSchoolWeeks.checked) {
+                return null;
+            }
+
+            const holidays = [];
+            const holidayItems = document.querySelectorAll('.holiday-item');
+            
+            holidayItems.forEach(item => {
+                const inputs = item.querySelectorAll('input');
+                const startDate = inputs[0].value;
+                const endDate = inputs[1].value;
+                const name = inputs[2].value;
+                
+                if (startDate && endDate) {
+                    holidays.push({
+                        startDate: new Date(startDate),
+                        endDate: new Date(endDate),
+                        name: name || 'Holiday'
+                    });
+                }
+            });
+            
+            return holidays.length > 0 ? holidays : null;
+        }
+
+        // Event listeners
+        useSchoolWeeks.addEventListener('change', () => {
+            holidayPeriods.style.display = useSchoolWeeks.checked ? 'block' : 'none';
+            saveSettings(); // Save checkbox status
+            if (csvData.length > 0) {
+                displayResults(); // Recalculate if data is already loaded
+            }
+        });
+
+        // Initialize settings on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+        });
+
+        function displayResults() {
+            results.style.display = 'block';
+            holidayConfig.style.display = 'block'; // Show holiday config after file is loaded
+            recordCount.textContent = csvData.length;
+            
+            const holidays = getConfiguredHolidays();
+            calculationMode.textContent = holidays ? 'School Weeks' : 'Calendar Weeks';
+            
+            const atRiskStudents = GoodStandingCalculator.calculateGoodStanding(csvData, new Date(), holidays);
+            studentsAtRisk.textContent = atRiskStudents.length;
+            
+            if (atRiskStudents.length === 0) {
+                goodStandingResults.innerHTML = '<div class="no-issues">🎉 All students are in good standing!</div>';
+            } else {
+                const studentCards = atRiskStudents
+                    .sort((a, b) => a.reinstatementDate - b.reinstatementDate)
+                    .map(student => `
+                        <div class="student-card">
+                            <div class="student-name">${student.name}</div>
+                            <div class="student-details">
+                                Major incidents: ${student.majorCount}<br>
+                                Controlling incident: ${student.controllingIncident.toLocaleDateString()}<br>
+                                <span class="reinstatement-date">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                
+                goodStandingResults.innerHTML = studentCards;
+            }
+            
+            console.log('Students at Risk:', atRiskStudents);
+            console.log('All CSV Data:', csvData);
+        }
+    </script>
+</body>
+</html>
