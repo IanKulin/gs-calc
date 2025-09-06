@@ -45,14 +45,26 @@ The calculation follows these rules (as defined in `good-standing-rules.md`):
    - Date when good standing will be reinstated
    - Calculation mode used (Calendar Weeks or School Weeks)
 
+### Detailed View
+
+Each student card includes a "+" button to expand additional details:
+
+- **Calculation Window**: Exact date range used for the 5-week calculation
+- **Calculation Mode**: Whether calendar weeks or school weeks were used
+- **Incident List**: All incidents within the calculation window with their impact values
+- **Holiday Impact**: Comparison showing how holiday exclusions affect the reinstatement date
+  - Calendar week calculation vs school week calculation
+  - Number of additional days due to holiday adjustments
+
 ### Settings Persistence
 
 The application automatically saves your configuration settings in the browser's local storage:
 - **Checkbox status**: Whether "Use school weeks" is enabled
 - **Holiday periods**: All configured holiday date ranges and names
 - **Automatic loading**: Settings are restored when you reload the page
+- **Automatic recalculation**: When you modify holiday dates after loading data, results update immediately
 
-This means your holiday configuration will persist between sessions, making it convenient for regular use.
+This means your holiday configuration will persist between sessions, and any changes to holiday settings will instantly recalculate the good standing analysis for immediate feedback.
 
 ### CSV Format
 
@@ -85,6 +97,12 @@ The test suite covers:
 - **Rolling window** - 5-week rolling calculation logic
 - **Reinstatement dates** - Correct calculation of when good standing returns
 - **Edge cases** - Students with exactly 3 majors, old incidents outside window
+
+**Detailed Information:**
+- **Calculation window tracking** - Verifies start/end dates and holiday usage flags
+- **Incident list validation** - Tests complete incident details with major values
+- **Mixed incident types** - Validates suspension (3) vs major form (1) tracking
+- **Holiday impact analysis** - Tests detailed calculation window with holiday exclusions
 
 **School Calendar Logic:**
 - **School day identification** - Weekends and holidays vs school days
@@ -119,11 +137,30 @@ The tests use sample data based on "Rey STAR" from the provided CSV file:
 
 For a student with 4 major incidents, the application might show:
 
+**Basic View:**
 ```
-Rey STAR
+Rey STAR                                                    [+]
 Major incidents: 4
 Controlling incident: 26/08/2025
 Good standing reinstated: 30/09/2025
 ```
 
-This indicates Rey STAR has lost good standing due to 4 major incidents. The "controlling incident" (26/08/2025) is the incident that determines when good standing is reinstated - specifically, it's the incident that must "fall out" of the 5-week rolling window for the student to regain good standing on September 30, 2025.
+**Expanded View (click + button):**
+```
+Calculation Window
+  30/07/2025 to 03/09/2025
+  Mode: School Weeks (excludes holidays)
+
+Incidents in Window
+  05/08/2025 - DOE- Major Form (1 major)
+  20/08/2025 - DOE- Major Form (1 major)
+  26/08/2025 - DOE- Major Form (1 major)
+  03/09/2025 - DOE- Major Form (1 major)
+
+Holiday Impact
+  📅 Calendar weeks: Would be 30/09/2025
+  🏫 School weeks: 08/10/2025
+  Difference: 8 days later due to holidays
+```
+
+The detailed view shows exactly how the calculation was performed, including the impact of school holiday exclusions on the reinstatement timeline.

@@ -72,7 +72,8 @@ function isSchoolDay(date, holidays) {
 }
 
 function calculateGoodStanding(data, referenceDate = new Date(), holidays = null) {
-    const fiveWeeksAgo = holidays ? 
+    // Calculate the window start - incidents must be on or after this date to be in window
+    let fiveWeeksAgo = holidays ? 
         subtractSchoolWeeks(referenceDate, 5, holidays) : 
         addWeeks(referenceDate, -5);
     const studentsAtRisk = [];
@@ -115,50 +116,77 @@ function calculateGoodStanding(data, referenceDate = new Date(), holidays = null
 
         // If student has 3+ majors, they've lost good standing
         if (currentMajorCount >= 3) {
-            // Calculate reinstatement date: find the date when rolling 5-week count drops below 3
+            // Calculate reinstatement date: find when the rolling count drops below 3
             let reinstatementDate = null;
             let controllingIncident = null;
             
-            // Sort records by date and find when the rolling count drops below 3
-            for (let i = 0; i < records.length; i++) {
-                const checkDate = holidays ? 
-                    addSchoolWeeks(records[i].parsedDate, 5, holidays) :
-                    addWeeks(records[i].parsedDate, 5);
-                let rollingCount = 0;
+            // For students with exactly 3 majors, the controlling incident is the oldest
+            // For students with more than 3 majors, we need to find which incident, when it expires, brings count below 3
+            
+            if (currentMajorCount === 3) {
+                // With exactly 3 majors, the oldest incident IN THE WINDOW is controlling
+                const incidentsInWindow = records.filter(r => r.parsedDate >= fiveWeeksAgo);
+                controllingIncident = incidentsInWindow[0].parsedDate;
+                reinstatementDate = holidays ?
+                    addSchoolWeeks(controllingIncident, 5, holidays) :
+                    addWeeks(controllingIncident, 5);
+            } else {
+                // With more than 3 majors, find which incident needs to expire to get below 3
+                // We need to check each incident to see when the rolling count drops below 3
                 
-                // Count majors in 5 weeks prior to checkDate
-                const fiveWeeksBefore = holidays ?
-                    subtractSchoolWeeks(checkDate, 5, holidays) :
-                    addWeeks(checkDate, -5);
-                records.forEach(record => {
-                    if (record.parsedDate >= fiveWeeksBefore && record.parsedDate < checkDate) {
-                        rollingCount += record.majorValue;
+                for (let i = 0; i < records.length; i++) {
+                    const checkDate = holidays ? 
+                        addSchoolWeeks(records[i].parsedDate, 5, holidays) :
+                        addWeeks(records[i].parsedDate, 5);
+                    let rollingCount = 0;
+                    
+                    // Count majors that would still be in window at checkDate
+                    records.forEach(record => {
+                        if (record.parsedDate > records[i].parsedDate) {
+                            // This incident is newer than the one expiring, so it's still in window
+                            rollingCount += record.majorValue;
+                        }
+                    });
+                    
+                    if (rollingCount < 3) {
+                        reinstatementDate = checkDate;
+                        controllingIncident = records[i].parsedDate;
+                        break;
                     }
-                });
+                }
                 
-                if (rollingCount < 3) {
-                    reinstatementDate = checkDate;
-                    controllingIncident = records[i].parsedDate;
-                    break;
+                // If still no solution, fall back to earliest incident
+                if (!reinstatementDate) {
+                    controllingIncident = records[0].parsedDate;
+                    reinstatementDate = holidays ?
+                        addSchoolWeeks(controllingIncident, 5, holidays) :
+                        addWeeks(controllingIncident, 5);
                 }
             }
             
-            // If no reinstatement date found, calculate from the earliest incident
-            if (!reinstatementDate) {
-                const earliestIncident = records.find(r => r.parsedDate >= fiveWeeksAgo);
-                if (earliestIncident) {
-                    reinstatementDate = holidays ?
-                        addSchoolWeeks(earliestIncident.parsedDate, 5, holidays) :
-                        addWeeks(earliestIncident.parsedDate, 5);
-                    controllingIncident = earliestIncident.parsedDate;
-                }
-            }
+            // Calculate the actual window dates used for this student
+            // Since we use >= fiveWeeksAgo, the actual window starts on fiveWeeksAgo
+            const actualWindowStart = new Date(fiveWeeksAgo);
+            const actualWindowEnd = referenceDate;
+            
+            // Get all relevant incidents for this student (within the window)
+            const relevantIncidents = records.filter(r => r.parsedDate >= fiveWeeksAgo).map(record => ({
+                date: record.parsedDate,
+                type: record.Name,
+                majorValue: record.majorValue
+            }));
             
             studentsAtRisk.push({
                 name: student,
                 majorCount: currentMajorCount,
                 reinstatementDate: reinstatementDate,
-                controllingIncident: controllingIncident
+                controllingIncident: controllingIncident,
+                calculationWindow: {
+                    start: actualWindowStart,
+                    end: actualWindowEnd,
+                    usingHolidays: holidays !== null
+                },
+                incidents: relevantIncidents
             });
         }
     });

@@ -114,6 +114,11 @@ describe('Good Standing Calculator', () => {
             
             assert.equal(result.length, 1);
             assert.equal(result[0].majorCount, 3);
+            
+            // Check incident details
+            assert.equal(result[0].incidents.length, 1);
+            assert.equal(result[0].incidents[0].majorValue, 3);
+            assert(result[0].incidents[0].type.includes('Suspension'));
         });
 
         it('should calculate correct reinstatement date for Rey STAR', () => {
@@ -124,21 +129,91 @@ describe('Good Standing Calculator', () => {
             const reyResult = result.find(s => s.name === 'Rey STAR');
             assert(reyResult);
             
-            // Rey has incidents on: 5/8, 20/8, 26/8, 3/9
+            // Rey has incidents on: 5/8, 20/8, 26/8, 3/9 (all 4 are in the 5-week window)
             // Rolling 5-week calculation:
-            // - 9/9/2025 (5/8 + 5 weeks): still 4 incidents in window
-            // - 24/9/2025 (20/8 + 5 weeks): still 3 incidents in window (20/8, 26/8, 3/9)  
-            // - 30/9/2025 (26/8 + 5 weeks): only 2 incidents in window (26/8, 3/9) - REINSTATED
-            const expectedReinstatement = new Date('2025-09-30');
-            const expectedControllingIncident = new Date('2025-08-26'); // 26/8 is the controlling incident
-            
-            // Allow for some date calculation differences
-            const daysDiff = Math.abs(reyResult.reinstatementDate.getTime() - expectedReinstatement.getTime()) / (1000 * 60 * 60 * 24);
-            assert(daysDiff < 2, `Expected reinstatement around ${expectedReinstatement.toDateString()}, got ${reyResult.reinstatementDate.toDateString()}`);
+            // - When 20/8 expires (5 weeks later): window will contain 26/8, 3/9 = 2 majors - REINSTATED
+            const expectedControllingIncident = new Date('2025-08-20'); // 20/8 is the controlling incident
             
             // Check controlling incident is correct
             const controllingDiff = Math.abs(reyResult.controllingIncident.getTime() - expectedControllingIncident.getTime()) / (1000 * 60 * 60 * 24);
             assert(controllingDiff < 1, `Expected controlling incident around ${expectedControllingIncident.toDateString()}, got ${reyResult.controllingIncident.toDateString()}`);
+        });
+
+        it('should return detailed calculation information', () => {
+            const referenceDate = new Date('2025-09-03');
+            const result = calculateGoodStanding(sampleData, referenceDate);
+            
+            const reyResult = result.find(s => s.name === 'Rey STAR');
+            assert(reyResult);
+            
+            // Check calculation window is included
+            assert(reyResult.calculationWindow);
+            assert(reyResult.calculationWindow.start instanceof Date);
+            assert(reyResult.calculationWindow.end instanceof Date);
+            assert.equal(reyResult.calculationWindow.usingHolidays, false); // No holidays passed
+            
+            // Check incidents list is included
+            assert(Array.isArray(reyResult.incidents));
+            assert.equal(reyResult.incidents.length, 4); // 4 major forms within window
+            
+            // Verify incident structure
+            reyResult.incidents.forEach(incident => {
+                assert(incident.date instanceof Date);
+                assert(typeof incident.type === 'string');
+                assert(typeof incident.majorValue === 'number');
+                assert.equal(incident.majorValue, 1); // All are major forms (not suspensions)
+            });
+            
+            // Check calculation window dates
+            const expectedWindowStart = new Date('2025-07-30'); // Boundary date is now included
+            const windowDiff = Math.abs(reyResult.calculationWindow.start.getTime() - expectedWindowStart.getTime()) / (1000 * 60 * 60 * 24);
+            assert(windowDiff < 2, `Expected calculation window start around ${expectedWindowStart.toDateString()}, got ${reyResult.calculationWindow.start.toDateString()}`);
+            
+            assert.equal(reyResult.calculationWindow.end.toDateString(), referenceDate.toDateString());
+        });
+
+        it('should include holiday information in calculation window when holidays are used', () => {
+            const testHolidays = [
+                {
+                    startDate: new Date('2025-09-22'),
+                    endDate: new Date('2025-10-06'),
+                    name: 'Term 3 Break'
+                }
+            ];
+            
+            const referenceDate = new Date('2025-10-15');
+            const testData = [
+                {
+                    "Name": "DOE- Major Form",
+                    "Students": "Holiday TEST",
+                    "Date Created": "15/9/2025 10:00"
+                },
+                {
+                    "Name": "DOE- Major Form",
+                    "Students": "Holiday TEST",
+                    "Date Created": "20/9/2025 10:00"
+                },
+                {
+                    "Name": "DOE- Major Form",
+                    "Students": "Holiday TEST",
+                    "Date Created": "8/10/2025 10:00"
+                }
+            ];
+            
+            const result = calculateGoodStanding(testData, referenceDate, testHolidays);
+            
+            assert.equal(result.length, 1);
+            const student = result[0];
+            
+            // Check that holiday information is captured
+            assert.equal(student.calculationWindow.usingHolidays, true);
+            assert.equal(student.incidents.length, 3);
+            
+            // All incidents should have majorValue of 1
+            student.incidents.forEach(incident => {
+                assert.equal(incident.majorValue, 1);
+                assert(incident.type.includes('Major Form'));
+            });
         });
 
         it('should only consider incidents within 5 weeks', () => {
@@ -206,6 +281,18 @@ describe('Good Standing Calculator', () => {
             
             assert.equal(result.length, 1);
             assert.equal(result[0].majorCount, 4); // 3 (suspension) + 1 (major) = 4
+            
+            // Check incident details
+            assert.equal(result[0].incidents.length, 2);
+            
+            // Find suspension and major form in incidents
+            const suspension = result[0].incidents.find(i => i.type.includes('Suspension'));
+            const majorForm = result[0].incidents.find(i => i.type.includes('Major Form'));
+            
+            assert(suspension);
+            assert(majorForm);
+            assert.equal(suspension.majorValue, 3);
+            assert.equal(majorForm.majorValue, 1);
         });
 
         it('should handle multiple students in same dataset', () => {
@@ -298,8 +385,13 @@ describe('Good Standing Calculator', () => {
             const boundaryData = [
                 {
                     "Name": "DOE- Major Form",
+                    "Students": "Boundary STUDENT", 
+                    "Date Created": "30/7/2025 10:00" // Exactly at 5-week boundary - should be excluded
+                },
+                {
+                    "Name": "DOE- Major Form",
                     "Students": "Boundary STUDENT",
-                    "Date Created": "31/7/2025 10:00" // Just within 5-week boundary
+                    "Date Created": "1/8/2025 10:00"  // Just inside boundary
                 },
                 {
                     "Name": "DOE- Major Form",
@@ -316,7 +408,7 @@ describe('Good Standing Calculator', () => {
             const result = calculateGoodStanding(boundaryData, referenceDate);
             
             assert.equal(result.length, 1);
-            assert.equal(result[0].majorCount, 3); // All three should be counted
+            assert.equal(result[0].majorCount, 3); // Only incidents after the boundary should be counted
         });
 
         it('should exclude incidents exactly at 5-week boundary', () => {

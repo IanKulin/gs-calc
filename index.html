@@ -168,16 +168,105 @@
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
         .student-name {
             font-size: 1.1rem;
             font-weight: 600;
             color: #dc2626;
-            margin-bottom: 8px;
+            margin: 0;
+        }
+
+        .expand-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .expand-button:hover {
+            background: #5a67d8;
+            transform: scale(1.1);
+        }
+
+        .expand-button.expanded {
+            transform: rotate(45deg);
         }
 
         .student-details {
             font-size: 0.9rem;
             color: #666;
+        }
+
+        .student-details-expanded {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 0.85rem;
+            color: #666;
+            display: none;
+        }
+
+        .student-details-expanded.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .detail-section {
+            margin-bottom: 12px;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 4px;
+        }
+
+        .detail-value {
+            margin-left: 10px;
+        }
+
+        .incident-list {
+            background: #f9fafb;
+            padding: 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+
+        .incident-item {
+            padding: 2px 0;
+            font-size: 0.8rem;
+        }
+
+        .holiday-impact {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 8px;
+        }
+
+        .holiday-impact.none {
+            background: #f0fdf4;
+            border-color: #22c55e;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .reinstatement-date {
@@ -262,7 +351,10 @@
                     Use school weeks (exclude holidays and weekends)
                 </label>
                 <div class="upload-subtext">When enabled, the 5-week calculation will only count school days, excluding holidays and weekends.</div>
-                <div class="upload-subtext" style="color: #059669; margin-top: 5px;">✓ Settings are automatically saved in your browser</div>
+                <div class="upload-subtext" style="color: #059669; margin-top: 5px;">
+                    ✓ Settings are automatically saved in your browser
+                    <span id="recalcStatus" style="display: none; color: #f59e0b; margin-left: 10px;">🔄 Recalculating...</span>
+                </div>
             </div>
             
             <div id="holidayPeriods" style="display: none;">
@@ -310,6 +402,7 @@
         const holidayConfig = document.getElementById('holidayConfig');
         const useSchoolWeeks = document.getElementById('useSchoolWeeks');
         const holidayPeriods = document.getElementById('holidayPeriods');
+        const recalcStatus = document.getElementById('recalcStatus');
 
         // Drag and drop functionality
         uploadArea.addEventListener('dragover', (e) => {
@@ -401,6 +494,15 @@
             });
             
             localStorage.setItem('goodStandingSettings', JSON.stringify(settings));
+            
+            // Recalculate results if data is already loaded
+            if (csvData.length > 0) {
+                showRecalcStatus();
+                setTimeout(() => {
+                    displayResults();
+                    hideRecalcStatus();
+                }, 100); // Brief delay to show the status
+            }
         }
 
         function loadSettings() {
@@ -435,10 +537,11 @@
                         `;
                         holidayList.appendChild(holidayDiv);
                         
-                        // Add event listeners for auto-save
+                        // Add event listeners for auto-save and recalculation
                         const inputs = holidayDiv.querySelectorAll('input');
                         inputs.forEach(input => {
                             input.addEventListener('change', saveSettings);
+                            input.addEventListener('blur', saveSettings); // Also save on blur for better UX
                         });
                     });
                     holidayCounter = settings.holidays.length;
@@ -463,10 +566,11 @@
             `;
             holidayList.appendChild(defaultHoliday);
             
-            // Add event listeners for auto-save
+            // Add event listeners for auto-save and recalculation
             const inputs = defaultHoliday.querySelectorAll('input');
             inputs.forEach(input => {
                 input.addEventListener('change', saveSettings);
+                input.addEventListener('blur', saveSettings); // Also save on blur for better UX
             });
             
             holidayCounter = 1;
@@ -486,10 +590,11 @@
             `;
             holidayList.appendChild(newHoliday);
             
-            // Add event listeners for auto-save
+            // Add event listeners for auto-save and recalculation
             const inputs = newHoliday.querySelectorAll('input');
             inputs.forEach(input => {
                 input.addEventListener('change', saveSettings);
+                input.addEventListener('blur', saveSettings); // Also save on blur for better UX
             });
             
             saveSettings();
@@ -497,7 +602,7 @@
 
         function removeHolidayPeriod(button) {
             button.parentElement.remove();
-            saveSettings();
+            saveSettings(); // This will trigger recalculation if data is loaded
         }
 
         function getConfiguredHolidays() {
@@ -535,6 +640,44 @@
             }
         });
 
+        // Toggle details function
+        function toggleDetails(cardId) {
+            const detailsElement = document.getElementById(`details-${cardId}`);
+            const button = event.target;
+            
+            if (detailsElement.classList.contains('show')) {
+                detailsElement.classList.remove('show');
+                button.classList.remove('expanded');
+                button.textContent = '+';
+            } else {
+                detailsElement.classList.add('show');
+                button.classList.add('expanded');
+                button.textContent = '+';
+            }
+        }
+
+        // Make addWeeks available globally for the calculation comparison
+        function addWeeks(date, weeks) {
+            const result = new Date(date);
+            result.setDate(result.getDate() + (weeks * 7));
+            return result;
+        }
+
+        // Visual feedback functions
+        function showRecalcStatus() {
+            if (recalcStatus) {
+                recalcStatus.style.display = 'inline';
+            }
+        }
+
+        function hideRecalcStatus() {
+            if (recalcStatus) {
+                setTimeout(() => {
+                    recalcStatus.style.display = 'none';
+                }, 1000); // Show for 1 second after recalculation
+            }
+        }
+
         // Initialize settings on page load
         window.addEventListener('DOMContentLoaded', () => {
             loadSettings();
@@ -556,16 +699,75 @@
             } else {
                 const studentCards = atRiskStudents
                     .sort((a, b) => a.reinstatementDate - b.reinstatementDate)
-                    .map(student => `
-                        <div class="student-card">
-                            <div class="student-name">${student.name}</div>
-                            <div class="student-details">
-                                Major incidents: ${student.majorCount}<br>
-                                Controlling incident: ${student.controllingIncident.toLocaleDateString()}<br>
-                                <span class="reinstatement-date">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</span>
+                    .map((student, index) => {
+                        const cardId = `student-${index}`;
+                        const holidays = getConfiguredHolidays();
+                        const hasHolidayImpact = holidays && holidays.length > 0;
+                        
+                        // Calculate calendar vs school week difference for comparison
+                        let calendarReinstatement = null;
+                        if (hasHolidayImpact && student.controllingIncident) {
+                            // Calculate what the reinstatement would be using calendar weeks
+                            calendarReinstatement = addWeeks(student.controllingIncident, 5);
+                        }
+                        
+                        const incidentsList = student.incidents
+                            .sort((a, b) => a.date - b.date)
+                            .map(incident => `
+                                <div class="incident-item">
+                                    ${incident.date.toLocaleDateString()} - ${incident.type} 
+                                    ${incident.majorValue === 3 ? '(= 3 majors)' : '(1 major)'}
+                                </div>
+                            `).join('');
+                            
+                        return `
+                            <div class="student-card">
+                                <div class="student-header">
+                                    <div class="student-name">${student.name}</div>
+                                    <button class="expand-button" onclick="toggleDetails('${cardId}')" aria-label="Show details">+</button>
+                                </div>
+                                <div class="student-details">
+                                    Major incidents: ${student.majorCount}<br>
+                                    Controlling incident: ${student.controllingIncident.toLocaleDateString()}<br>
+                                    <span class="reinstatement-date">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</span>
+                                </div>
+                                <div class="student-details-expanded" id="details-${cardId}">
+                                    <div class="detail-section">
+                                        <div class="detail-label">Calculation Window</div>
+                                        <div class="detail-value">
+                                            ${student.calculationWindow.start.toLocaleDateString()} to ${student.calculationWindow.end.toLocaleDateString()}<br>
+                                            <small>Mode: ${student.calculationWindow.usingHolidays ? 'School Weeks (excludes holidays)' : 'Calendar Weeks'}</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="detail-section">
+                                        <div class="detail-label">Incidents in Window</div>
+                                        <div class="incident-list">
+                                            ${incidentsList}
+                                        </div>
+                                    </div>
+                                    
+                                    ${hasHolidayImpact && calendarReinstatement ? `
+                                        <div class="detail-section">
+                                            <div class="detail-label">Holiday Impact</div>
+                                            <div class="holiday-impact">
+                                                📅 <strong>Calendar weeks:</strong> Would be ${calendarReinstatement.toLocaleDateString()}<br>
+                                                🏫 <strong>School weeks:</strong> ${student.reinstatementDate.toLocaleDateString()}<br>
+                                                <small>Difference: ${Math.ceil((student.reinstatementDate - calendarReinstatement) / (1000 * 60 * 60 * 24))} days later due to holidays</small>
+                                            </div>
+                                        </div>
+                                    ` : `
+                                        <div class="detail-section">
+                                            <div class="detail-label">Holiday Impact</div>
+                                            <div class="holiday-impact none">
+                                                ✅ No holiday adjustments applied (using calendar weeks)
+                                            </div>
+                                        </div>
+                                    `}
+                                </div>
                             </div>
-                        </div>
-                    `).join('');
+                        `;
+                    }).join('');
                 
                 goodStandingResults.innerHTML = studentCards;
             }
