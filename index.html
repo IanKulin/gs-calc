@@ -41,7 +41,7 @@
         .upload-area {
             border: 3px dashed #667eea;
             border-radius: 15px;
-            padding: 60px 40px;
+            padding: 30px 40px;
             text-align: center;
             background: #f8f9ff;
             transition: all 0.3s ease;
@@ -76,6 +76,18 @@
         .upload-subtext {
             font-size: 0.9rem;
             color: #999;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
         }
 
         .file-input {
@@ -168,12 +180,6 @@
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
-        .student-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 8px;
-        }
 
         .student-name {
             font-size: 1.1rem;
@@ -182,28 +188,35 @@
             margin: 0;
         }
 
-        .expand-button {
-            background: #667eea;
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            font-size: 14px;
+
+        summary {
             cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            list-style: none;
+            display: block;
+            position: relative;
+            padding-right: 30px;
         }
 
-        .expand-button:hover {
-            background: #5a67d8;
-            transform: scale(1.1);
+        summary::-webkit-details-marker {
+            display: none;
         }
 
-        .expand-button.expanded {
-            transform: rotate(45deg);
+        summary::after {
+            content: '▼';
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            color: #667eea;
+            font-size: 14px;
+            transition: transform 0.2s ease;
+        }
+
+        details[open] summary::after {
+            transform: rotate(180deg);
+        }
+
+        summary:hover::after {
+            color: #5a67d8;
         }
 
         .student-details {
@@ -217,11 +230,6 @@
             border-top: 1px solid #e5e7eb;
             font-size: 0.85rem;
             color: #666;
-            display: none;
-        }
-
-        .student-details-expanded.show {
-            display: block;
             animation: fadeIn 0.3s ease;
         }
 
@@ -233,6 +241,7 @@
             font-weight: 600;
             color: #374151;
             margin-bottom: 4px;
+            font-size: 0.9rem;
         }
 
         .detail-value {
@@ -244,6 +253,7 @@
             padding: 8px;
             border-radius: 4px;
             margin-top: 4px;
+            list-style: none;
         }
 
         .incident-item {
@@ -295,6 +305,7 @@
             margin-bottom: 10px;
             align-items: center;
             flex-wrap: wrap;
+            list-style: none;
         }
 
         .holiday-item input[type="date"],
@@ -315,6 +326,18 @@
             margin-bottom: 15px;
         }
 
+        #holidayList {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #holidayPeriods {
+            border: none;
+            padding: 0;
+            margin: 0;
+        }
+
         @media (max-width: 600px) {
             .container {
                 padding: 20px;
@@ -331,60 +354,49 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <h1>Good Standing Calculator</h1>
         
-        <div class="upload-area" id="uploadArea">
-            <div class="upload-icon">📄</div>
-            <div class="upload-text">Drop your Chronicle CSV file here</div>
-            <div class="upload-subtext">or click to browse</div>
-            <button class="btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
-        </div>
-        
-        <input type="file" id="fileInput" class="file-input" accept=".csv" />
-        
-        <div class="holiday-config" id="holidayConfig" style="display: none;">
-            <h2>School Holiday Configuration</h2>
-            <div style="margin-bottom: 20px;">
-                <label style="display: flex; align-items: center; margin-bottom: 10px;">
-                    <input type="checkbox" id="useSchoolWeeks" style="margin-right: 10px;"> 
-                    Use school weeks (exclude holidays and weekends)
-                </label>
-                <div class="upload-subtext">When enabled, the 5-week calculation will only count school days, excluding holidays and weekends.</div>
-                <div class="upload-subtext" style="color: #059669; margin-top: 5px;">
-                    ✓ Settings are automatically saved in your browser
-                    <span id="recalcStatus" style="display: none; color: #f59e0b; margin-left: 10px;">🔄 Recalculating...</span>
-                </div>
+        <form class="upload-form">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-text">Drop your Chronicle CSV file here</div>
+                <button type="button" class="btn" onclick="document.getElementById('fileInput').click()">Choose File</button>
             </div>
-            
-            <div id="holidayPeriods" style="display: none;">
-                <h3>Holiday Periods</h3>
-                <div id="holidayList">
+            <label for="fileInput" class="visually-hidden">Choose CSV file</label>
+            <input type="file" id="fileInput" class="file-input" accept=".csv" />
+        </form>
+        
+        <section class="holiday-config" id="holidayConfig">
+            <h2>Holiday Periods</h2>
+            <p class="upload-subtext">The 5-week calculation will exclude these holiday periods and weekends.</p>
+            <fieldset id="holidayPeriods">
+                <legend class="visually-hidden">Configure Holiday Periods</legend>
+                <ul id="holidayList">
                     <!-- Holiday items will be loaded from localStorage or defaults -->
-                </div>
+                </ul>
                 <button class="btn" onclick="addHolidayPeriod()">Add Holiday Period</button>
-            </div>
-        </div>
+            </fieldset>
+        </section>
 
-        <div class="results" id="results">
+        <section class="results" id="results">
             <h2>Good Standing Analysis</h2>
-            <div class="stats">
-                <div class="stat-card">
+            <aside class="stats">
+                <article class="stat-card">
                     <div class="stat-number" id="recordCount">0</div>
                     <div class="stat-label">Total Records</div>
-                </div>
-                <div class="stat-card">
+                </article>
+                <article class="stat-card">
                     <div class="stat-number" id="studentsAtRisk">0</div>
                     <div class="stat-label">Students at Risk</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number" id="calculationMode">Calendar Weeks</div>
-                    <div class="stat-label">Calculation Mode</div>
-                </div>
-            </div>
-            <div class="good-standing-results" id="goodStandingResults"></div>
-        </div>
-    </div>
+                </article>
+                <article class="stat-card" id="calculationWindowCard" style="display: none;">
+                    <div class="stat-number" id="calculationWindow">-</div>
+                    <div class="stat-label">Calculation Window</div>
+                </article>
+            </aside>
+            <section class="good-standing-results" id="goodStandingResults"></section>
+        </section>
+    </main>
 
     <script src="goodStandingCalculator.js"></script>
     <script src="schoolCalendar.js"></script>
@@ -397,12 +409,9 @@
         const results = document.getElementById('results');
         const recordCount = document.getElementById('recordCount');
         const studentsAtRisk = document.getElementById('studentsAtRisk');
-        const calculationMode = document.getElementById('calculationMode');
         const goodStandingResults = document.getElementById('goodStandingResults');
         const holidayConfig = document.getElementById('holidayConfig');
-        const useSchoolWeeks = document.getElementById('useSchoolWeeks');
         const holidayPeriods = document.getElementById('holidayPeriods');
-        const recalcStatus = document.getElementById('recalcStatus');
 
         // Drag and drop functionality
         uploadArea.addEventListener('dragover', (e) => {
@@ -473,7 +482,6 @@
         // Local storage functions
         function saveSettings() {
             const settings = {
-                useSchoolWeeks: useSchoolWeeks.checked,
                 holidays: []
             };
             
@@ -497,11 +505,7 @@
             
             // Recalculate results if data is already loaded
             if (csvData.length > 0) {
-                showRecalcStatus();
-                setTimeout(() => {
-                    displayResults();
-                    hideRecalcStatus();
-                }, 100); // Brief delay to show the status
+                displayResults();
             }
         }
 
@@ -516,10 +520,6 @@
                 
                 const settings = JSON.parse(savedSettings);
                 
-                // Load checkbox status
-                useSchoolWeeks.checked = settings.useSchoolWeeks || false;
-                holidayPeriods.style.display = useSchoolWeeks.checked ? 'block' : 'none';
-                
                 // Clear existing holidays
                 const holidayList = document.getElementById('holidayList');
                 holidayList.innerHTML = '';
@@ -527,18 +527,18 @@
                 // Load holiday periods
                 if (settings.holidays && settings.holidays.length > 0) {
                     settings.holidays.forEach((holiday, index) => {
-                        const holidayDiv = document.createElement('div');
-                        holidayDiv.className = 'holiday-item';
-                        holidayDiv.innerHTML = `
+                        const holidayItem = document.createElement('li');
+                        holidayItem.className = 'holiday-item';
+                        holidayItem.innerHTML = `
                             <input type="date" placeholder="Start Date" value="${holiday.startDate || ''}">
                             <input type="date" placeholder="End Date" value="${holiday.endDate || ''}">
                             <input type="text" placeholder="Holiday Name" value="${holiday.name || ''}">
                             ${index > 0 ? '<button onclick="removeHolidayPeriod(this)" style="background: #dc2626; margin-left: 10px;">Remove</button>' : ''}
                         `;
-                        holidayList.appendChild(holidayDiv);
+                        holidayList.appendChild(holidayItem);
                         
                         // Add event listeners for auto-save and recalculation
-                        const inputs = holidayDiv.querySelectorAll('input');
+                        const inputs = holidayItem.querySelectorAll('input');
                         inputs.forEach(input => {
                             input.addEventListener('change', saveSettings);
                             input.addEventListener('blur', saveSettings); // Also save on blur for better UX
@@ -557,7 +557,7 @@
 
         function addDefaultHoliday() {
             const holidayList = document.getElementById('holidayList');
-            const defaultHoliday = document.createElement('div');
+            const defaultHoliday = document.createElement('li');
             defaultHoliday.className = 'holiday-item';
             defaultHoliday.innerHTML = `
                 <input type="date" placeholder="Start Date" value="2025-09-22">
@@ -580,7 +580,7 @@
         function addHolidayPeriod() {
             holidayCounter++;
             const holidayList = document.getElementById('holidayList');
-            const newHoliday = document.createElement('div');
+            const newHoliday = document.createElement('li');
             newHoliday.className = 'holiday-item';
             newHoliday.innerHTML = `
                 <input type="date" placeholder="Start Date" id="holiday${holidayCounter}Start">
@@ -606,10 +606,6 @@
         }
 
         function getConfiguredHolidays() {
-            if (!useSchoolWeeks.checked) {
-                return null;
-            }
-
             const holidays = [];
             const holidayItems = document.querySelectorAll('.holiday-item');
             
@@ -631,30 +627,7 @@
             return holidays.length > 0 ? holidays : null;
         }
 
-        // Event listeners
-        useSchoolWeeks.addEventListener('change', () => {
-            holidayPeriods.style.display = useSchoolWeeks.checked ? 'block' : 'none';
-            saveSettings(); // Save checkbox status
-            if (csvData.length > 0) {
-                displayResults(); // Recalculate if data is already loaded
-            }
-        });
 
-        // Toggle details function
-        function toggleDetails(cardId) {
-            const detailsElement = document.getElementById(`details-${cardId}`);
-            const button = event.target;
-            
-            if (detailsElement.classList.contains('show')) {
-                detailsElement.classList.remove('show');
-                button.classList.remove('expanded');
-                button.textContent = '+';
-            } else {
-                detailsElement.classList.add('show');
-                button.classList.add('expanded');
-                button.textContent = '+';
-            }
-        }
 
         // Make addWeeks available globally for the calculation comparison
         function addWeeks(date, weeks) {
@@ -663,20 +636,6 @@
             return result;
         }
 
-        // Visual feedback functions
-        function showRecalcStatus() {
-            if (recalcStatus) {
-                recalcStatus.style.display = 'inline';
-            }
-        }
-
-        function hideRecalcStatus() {
-            if (recalcStatus) {
-                setTimeout(() => {
-                    recalcStatus.style.display = 'none';
-                }, 1000); // Show for 1 second after recalculation
-            }
-        }
 
         // Initialize settings on page load
         window.addEventListener('DOMContentLoaded', () => {
@@ -685,14 +644,25 @@
 
         function displayResults() {
             results.style.display = 'block';
-            holidayConfig.style.display = 'block'; // Show holiday config after file is loaded
             recordCount.textContent = csvData.length;
             
             const holidays = getConfiguredHolidays();
-            calculationMode.textContent = holidays ? 'School Weeks' : 'Calendar Weeks';
             
             const atRiskStudents = GoodStandingCalculator.calculateGoodStanding(csvData, new Date(), holidays);
             studentsAtRisk.textContent = atRiskStudents.length;
+            
+            // Update calculation window display
+            const calculationWindowCard = document.getElementById('calculationWindowCard');
+            const calculationWindow = document.getElementById('calculationWindow');
+            
+            if (atRiskStudents.length > 0) {
+                const firstStudent = atRiskStudents[0];
+                const windowText = `${firstStudent.calculationWindow.start.toLocaleDateString()} - ${firstStudent.calculationWindow.end.toLocaleDateString()}`;
+                calculationWindow.textContent = windowText;
+                calculationWindowCard.style.display = 'block';
+            } else {
+                calculationWindowCard.style.display = 'none';
+            }
             
             if (atRiskStudents.length === 0) {
                 goodStandingResults.innerHTML = '<div class="no-issues">🎉 All students are in good standing!</div>';
@@ -714,58 +684,51 @@
                         const incidentsList = student.incidents
                             .sort((a, b) => a.date - b.date)
                             .map(incident => `
-                                <div class="incident-item">
+                                <li class="incident-item">
                                     ${incident.date.toLocaleDateString()} - ${incident.type} 
                                     ${incident.majorValue === 3 ? '(= 3 majors)' : '(1 major)'}
-                                </div>
+                                </li>
                             `).join('');
                             
                         return `
-                            <div class="student-card">
-                                <div class="student-header">
-                                    <div class="student-name">${student.name}</div>
-                                    <button class="expand-button" onclick="toggleDetails('${cardId}')" aria-label="Show details">+</button>
-                                </div>
-                                <div class="student-details">
-                                    Major incidents: ${student.majorCount}<br>
-                                    Controlling incident: ${student.controllingIncident.toLocaleDateString()}<br>
-                                    <span class="reinstatement-date">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</span>
-                                </div>
-                                <div class="student-details-expanded" id="details-${cardId}">
-                                    <div class="detail-section">
-                                        <div class="detail-label">Calculation Window</div>
-                                        <div class="detail-value">
-                                            ${student.calculationWindow.start.toLocaleDateString()} to ${student.calculationWindow.end.toLocaleDateString()}<br>
-                                            <small>Mode: ${student.calculationWindow.usingHolidays ? 'School Weeks (excludes holidays)' : 'Calendar Weeks'}</small>
+                            <article class="student-card">
+                                <details>
+                                    <summary>
+                                        <h3 class="student-name">${student.name}</h3>
+                                        <div class="student-details">
+                                            Major incidents: ${student.majorCount}<br>
+                                            Controlling incident: ${student.controllingIncident.toLocaleDateString()}<br>
+                                            <span class="reinstatement-date">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</span>
                                         </div>
+                                    </summary>
+                                    <div class="student-details-expanded">
+                                        <section class="detail-section">
+                                            <h4 class="detail-label">Incidents in Window</h4>
+                                            <ul class="incident-list">
+                                                ${incidentsList}
+                                            </ul>
+                                        </section>
+                                        
+                                        ${hasHolidayImpact && calendarReinstatement ? `
+                                            <section class="detail-section">
+                                                <h4 class="detail-label">Holiday Impact</h4>
+                                                <div class="holiday-impact">
+                                                    📅 <strong>Calendar weeks:</strong> Would be ${calendarReinstatement.toLocaleDateString()}<br>
+                                                    🏫 <strong>School weeks:</strong> ${student.reinstatementDate.toLocaleDateString()}<br>
+                                                    <small>Difference: ${Math.ceil((student.reinstatementDate - calendarReinstatement) / (1000 * 60 * 60 * 24))} days later due to holidays</small>
+                                                </div>
+                                            </section>
+                                        ` : `
+                                            <section class="detail-section">
+                                                <h4 class="detail-label">Holiday Impact</h4>
+                                                <div class="holiday-impact none">
+                                                    ✅ No holiday adjustments applied (using calendar weeks)
+                                                </div>
+                                            </section>
+                                        `}
                                     </div>
-                                    
-                                    <div class="detail-section">
-                                        <div class="detail-label">Incidents in Window</div>
-                                        <div class="incident-list">
-                                            ${incidentsList}
-                                        </div>
-                                    </div>
-                                    
-                                    ${hasHolidayImpact && calendarReinstatement ? `
-                                        <div class="detail-section">
-                                            <div class="detail-label">Holiday Impact</div>
-                                            <div class="holiday-impact">
-                                                📅 <strong>Calendar weeks:</strong> Would be ${calendarReinstatement.toLocaleDateString()}<br>
-                                                🏫 <strong>School weeks:</strong> ${student.reinstatementDate.toLocaleDateString()}<br>
-                                                <small>Difference: ${Math.ceil((student.reinstatementDate - calendarReinstatement) / (1000 * 60 * 60 * 24))} days later due to holidays</small>
-                                            </div>
-                                        </div>
-                                    ` : `
-                                        <div class="detail-section">
-                                            <div class="detail-label">Holiday Impact</div>
-                                            <div class="holiday-impact none">
-                                                ✅ No holiday adjustments applied (using calendar weeks)
-                                            </div>
-                                        </div>
-                                    `}
-                                </div>
-                            </div>
+                                </details>
+                            </article>
                         `;
                     }).join('');
                 
