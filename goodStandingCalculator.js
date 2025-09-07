@@ -11,7 +11,7 @@ function addWeeks(date, weeks) {
 }
 
 function addSchoolWeeks(startDate, weeks, holidays) {
-    // If no holidays provided, fall back to calendar weeks for backward compatibility
+    // If no holidays provided, use calendar weeks
     if (!holidays) {
         return addWeeks(startDate, weeks);
     }
@@ -33,7 +33,7 @@ function addSchoolWeeks(startDate, weeks, holidays) {
 }
 
 function subtractSchoolWeeks(startDate, weeks, holidays) {
-    // If no holidays provided, fall back to calendar weeks for backward compatibility
+    // If no holidays provided, use calendar weeks
     if (!holidays) {
         return addWeeks(startDate, -weeks);
     }

@@ -130,10 +130,10 @@ describe('School Calendar Integration', () => {
         it('should calculate different reinstatement dates with holidays vs without', () => {
             const referenceDate = new Date('2025-10-15');
             
-            // Calculate without holidays (calendar weeks)
+            // Calculate without holidays (falls back to calendar weeks)
             const resultWithoutHolidays = calculateGoodStanding(sampleDataWithHolidays, referenceDate);
             
-            // Calculate with holidays (school weeks)
+            // Calculate with holidays (excludes holidays and weekends)
             const resultWithHolidays = calculateGoodStanding(sampleDataWithHolidays, referenceDate, testHolidays);
             
             assert.equal(resultWithoutHolidays.length, 1);
@@ -145,7 +145,7 @@ describe('School Calendar Integration', () => {
             
             // With holidays, the reinstatement should be later (more days due to holiday exclusion)
             assert(withHolidaysDate > withoutHolidaysDate, 
-                `School week calculation should give later date. Without holidays: ${withoutHolidaysDate.toDateString()}, With holidays: ${withHolidaysDate.toDateString()}`);
+                `Holiday-aware calculation should give later date. Without holidays: ${withoutHolidaysDate.toDateString()}, With holidays: ${withHolidaysDate.toDateString()}`);
         });
 
         it('should handle incidents that span holidays', () => {

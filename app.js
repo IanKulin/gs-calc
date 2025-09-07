@@ -50,12 +50,12 @@ function handleFile(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
         const csvText = e.target.result;
-        parseCSV(csvText);
+        parseCSV(csvText, file.name);
     };
     reader.readAsText(file);
 }
 
-function parseCSV(csvText) {
+function parseCSV(csvText, filename) {
     const lines = csvText.trim().split('\n');
     const headers = lines[0].split(',').map(header => header.trim());
     
@@ -72,7 +72,7 @@ function parseCSV(csvText) {
         csvData.push(record);
     }
     
-    displayResults();
+    displayResults(filename);
 }
 
 
@@ -239,9 +239,17 @@ window.addEventListener('DOMContentLoaded', () => {
     loadSettings();
 });
 
-function displayResults() {
+function displayResults(filename = null) {
     results.style.display = 'block';
     recordCount.textContent = csvData.length;
+    
+    // Update the results heading with filename if provided
+    if (filename) {
+        const resultsHeading = document.querySelector('.results h2');
+        if (resultsHeading) {
+            resultsHeading.textContent = filename;
+        }
+    }
     
     const holidays = getConfiguredHolidays();
     
@@ -271,17 +279,10 @@ function displayResults() {
                 const holidays = getConfiguredHolidays();
                 const hasHolidayImpact = holidays && holidays.length > 0;
                 
-                // Calculate calendar vs school week difference for comparison
-                let calendarReinstatement = null;
-                if (hasHolidayImpact && student.controllingIncident) {
-                    // Calculate what the reinstatement would be using calendar weeks
-                    calendarReinstatement = addWeeks(student.controllingIncident, 5);
-                }
-                
                 const incidentsList = student.incidents
                     .sort((a, b) => a.date - b.date)
                     .map(incident => `
-                        <li class="incident-item">
+                        <li class="detail-list-item">
                             ${incident.date.toLocaleDateString()} - ${incident.type} 
                             ${incident.majorValue === 3 ? '(= 3 majors)' : '(1 major)'}
                         </li>
@@ -292,37 +293,27 @@ function displayResults() {
                         <details>
                             <summary>
                                 <h3 class="student-name">${student.name}</h3>
-                                <div class="student-details">
-                                    Major incidents: ${student.majorCount}<br>
-                                    Controlling incident: ${student.controllingIncident.toLocaleDateString()}<br>
-                                    <span class="reinstatement-date">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</span>
-                                </div>
+                                <ul class="detail-list">
+                                    <li class="detail-list-item">Behaviour notes: ${student.majorCount}</li>
+                                    <li class="detail-list-item">Controlling incident: ${student.controllingIncident.toLocaleDateString()}</li>
+                                    <li class="detail-list-item">Good standing reinstated: ${student.reinstatementDate.toLocaleDateString()}</li>
+                                </ul>
                             </summary>
                             <div class="student-details-expanded">
                                 <section class="detail-section">
                                     <h4 class="detail-label">Behaviour records</h4>
-                                    <ul class="incident-list">
+                                    <ul class="detail-list">
                                         ${incidentsList}
                                     </ul>
                                 </section>
                                 
-                                ${hasHolidayImpact && calendarReinstatement ? `
-                                    <section class="detail-section">
-                                        <h4 class="detail-label">Holiday effect</h4>
-                                        <div class="holiday-impact">
-                                            Calendar weeks: Would be ${calendarReinstatement.toLocaleDateString()}<br>
-                                            School weeks: ${student.reinstatementDate.toLocaleDateString()}<br>
-                                            Difference: ${Math.ceil((student.reinstatementDate - calendarReinstatement) / (1000 * 60 * 60 * 24))} days later due to holidays
-                                        </div>
-                                    </section>
-                                ` : `
-                                    <section class="detail-section">
-                                        <h4 class="detail-label">Holiday Impact</h4>
-                                        <div class="holiday-impact none">
-                                            No holiday adjustments applied (using calendar weeks)
-                                        </div>
-                                    </section>
-                                `}
+                                <section class="detail-section">
+                                    <h4 class="detail-label">Calculation Window</h4>
+                                    <ul class="detail-list">
+                                        <li class="detail-list-item">${student.calculationWindow.start.toLocaleDateString()} to ${student.calculationWindow.end.toLocaleDateString()}</li>
+                                        <li class="detail-list-item">${hasHolidayImpact ? 'Excludes holidays and weekends' : 'Uses calendar weeks (no holidays configured)'}</li>
+                                    </ul>
+                                </section>
                             </div>
                         </details>
                     </article>

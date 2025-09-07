@@ -475,14 +475,6 @@ input[type="text"] {
   margin: 0;
 }
 
-.student-details {
-  background: var(--gray-50);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--gray-500);
-}
 
 .student-details-expanded {
   margin-top: var(--space-4);
@@ -508,7 +500,7 @@ input[type="text"] {
   margin-left: var(--space-3);
 }
 
-.incident-list {
+.detail-list {
   background: var(--gray-50);
   padding: var(--space-2);
   border-radius: var(--radius-sm);
@@ -516,28 +508,11 @@ input[type="text"] {
   list-style: none;
 }
 
-.incident-item {
-  padding: var(--space-1) 0;
+.detail-list-item {
+  padding: 0;
   font-size: var(--text-xs);
 }
 
-.holiday-impact {
-  background: var(--gray-50);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--gray-500);
-}
-
-.holiday-impact.none {
-  background: var(--gray-50);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--gray-500);
-}
 
 .reinstatement-date {
   font-weight: var(--font-normal);

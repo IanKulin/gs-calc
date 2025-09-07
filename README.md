@@ -16,7 +16,7 @@ The calculation follows these rules (as defined in `good-standing-rules.md`):
 4. A **suspension counts as 3 majors**
 5. The calculation uses a **rolling 5-week window**
 6. Reinstatement date is when the student will have fewer than 3 majors in the rolling 5-week window
-7. **School weeks vs Calendar weeks**: The system supports both calendar weeks (7-day periods) and school weeks (5 school days, excluding weekends and holidays)
+7. **School weeks**: The system uses school weeks (5 school days each, excluding weekends and holidays)
 
 ## Files
 
@@ -34,32 +34,27 @@ The calculation follows these rules (as defined in `good-standing-rules.md`):
 
 1. Open `index.html` in a web browser
 2. Drop a CSV file onto the upload area or click to browse for a file
-3. Configure calculation mode:
-   - **Calendar weeks**: Uses 7-day calendar weeks (default)
-   - **School weeks**: Check "Use school weeks" to exclude weekends and holidays
-   - **Holiday periods**: When using school weeks, configure holiday periods that should be excluded
+3. Configure holiday periods:
+   - **Holiday periods**: Configure holiday periods that should be excluded from the 5-week calculation
 4. The application will process the data and display:
    - Students who have lost good standing
    - Number of major incidents for each student
    - Controlling incident date (the incident determining reinstatement)
    - Date when good standing will be reinstated
-   - Calculation mode used (Calendar Weeks or School Weeks)
+   - Holiday periods that were excluded
 
 ### Detailed View
 
 Each student card includes a "+" button to expand additional details:
 
 - **Calculation Window**: Exact date range used for the 5-week calculation
-- **Calculation Mode**: Whether calendar weeks or school weeks were used
+- **Holiday Impact**: How holiday exclusions affected the calculation
 - **Incident List**: All incidents within the calculation window with their impact values
-- **Holiday Impact**: Comparison showing how holiday exclusions affect the reinstatement date
-  - Calendar week calculation vs school week calculation
-  - Number of additional days due to holiday adjustments
+- **Holiday Impact**: Shows how holiday exclusions extended the reinstatement date beyond a simple 5-week calendar calculation
 
 ### Settings Persistence
 
 The application automatically saves your configuration settings in the browser's local storage:
-- **Checkbox status**: Whether "Use school weeks" is enabled
 - **Holiday periods**: All configured holiday date ranges and names
 - **Automatic loading**: Settings are restored when you reload the page
 - **Automatic recalculation**: When you modify holiday dates after loading data, results update immediately
@@ -108,7 +103,7 @@ The test suite covers:
 - **School day identification** - Weekends and holidays vs school days
 - **School week calculations** - Adding/subtracting school weeks with holiday exclusion
 - **Holiday integration** - Proper handling of holiday periods in calculations
-- **Mixed calculation modes** - Comparing calendar weeks vs school weeks results
+- **Holiday impact analysis** - How holidays affect reinstatement calculations
 
 ### Test Data
 
@@ -149,7 +144,7 @@ Good standing reinstated: 30/09/2025
 ```
 Calculation Window
   30/07/2025 to 03/09/2025
-  Mode: School Weeks (excludes holidays)
+  (Excludes holidays and weekends)
 
 Incidents in Window
   05/08/2025 - DOE- Major Form (1 major)
@@ -158,9 +153,9 @@ Incidents in Window
   03/09/2025 - DOE- Major Form (1 major)
 
 Holiday Impact
-  📅 Calendar weeks: Would be 30/09/2025
-  🏫 School weeks: 08/10/2025
+  📅 Without holidays: Would be 30/09/2025
+  🏫 With holidays: 08/10/2025
   Difference: 8 days later due to holidays
 ```
 
-The detailed view shows exactly how the calculation was performed, including the impact of school holiday exclusions on the reinstatement timeline.
+The detailed view shows exactly how the calculation was performed, including the impact of holiday exclusions on the reinstatement timeline.
