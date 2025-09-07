@@ -154,23 +154,33 @@ function loadSettings() {
 
 function addDefaultHoliday() {
     const holidayList = document.getElementById('holidayList');
-    const defaultHoliday = document.createElement('li');
-    defaultHoliday.className = 'holiday-item';
-    defaultHoliday.innerHTML = `
-        <input type="date" placeholder="Start Date" value="2025-09-22">
-        <input type="date" placeholder="End Date" value="2025-10-06">
-        <input type="text" placeholder="Holiday Name" value="Term 3 Break">
-    `;
-    holidayList.appendChild(defaultHoliday);
     
-    // Add event listeners for auto-save and recalculation
-    const inputs = defaultHoliday.querySelectorAll('input');
-    inputs.forEach(input => {
-        input.addEventListener('change', saveSettings);
-        input.addEventListener('blur', saveSettings); // Also save on blur for better UX
+    const defaultHolidays = [
+        { startDate: '2025-04-12', endDate: '2025-04-27', name: 'Term 1 Break' },
+        { startDate: '2025-07-05', endDate: '2025-07-20', name: 'Term 2 Break' },
+        { startDate: '2025-09-27', endDate: '2025-10-12', name: 'Term 3 Break' }
+    ];
+    
+    defaultHolidays.forEach((holiday, index) => {
+        const defaultHoliday = document.createElement('li');
+        defaultHoliday.className = 'holiday-item';
+        defaultHoliday.innerHTML = `
+            <input type="date" placeholder="Start Date" value="${holiday.startDate}">
+            <input type="date" placeholder="End Date" value="${holiday.endDate}">
+            <input type="text" placeholder="Holiday Name" value="${holiday.name}">
+            ${index > 0 ? '<button onclick="removeHolidayPeriod(this)" style="background: #dc2626; margin-left: 10px;">Remove</button>' : ''}
+        `;
+        holidayList.appendChild(defaultHoliday);
+        
+        // Add event listeners for auto-save and recalculation
+        const inputs = defaultHoliday.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('change', saveSettings);
+            input.addEventListener('blur', saveSettings); // Also save on blur for better UX
+        });
     });
     
-    holidayCounter = 1;
+    holidayCounter = defaultHolidays.length;
 }
 
 // Holiday management functions
@@ -308,10 +318,26 @@ function displayResults(filename = null) {
                                 </section>
                                 
                                 <section class="detail-section">
-                                    <h4 class="detail-label">Calculation Window</h4>
+                                    <h4 class="detail-label">Holiday effect</h4>
                                     <ul class="detail-list">
-                                        <li class="detail-list-item">${student.calculationWindow.start.toLocaleDateString()} to ${student.calculationWindow.end.toLocaleDateString()}</li>
-                                        <li class="detail-list-item">${hasHolidayImpact ? 'Excludes holidays and weekends' : 'Uses calendar weeks (no holidays configured)'}</li>
+                                        ${(() => {
+                                            if (!hasHolidayImpact) {
+                                                return `<li class="detail-list-item">Uses calendar weeks (no holidays configured)</li>`;
+                                            }
+                                            
+                                            // Calculate what the date would be with calendar weeks
+                                            const calendarWeeksDate = addWeeks(student.controllingIncident, 5);
+                                            const schoolWeeksDate = student.reinstatementDate;
+                                            
+                                            // Calculate difference in days
+                                            const diffInDays = Math.round((schoolWeeksDate - calendarWeeksDate) / (1000 * 60 * 60 * 24));
+                                            
+                                            return `
+                                                <li class="detail-list-item">Calendar weeks: Would be ${calendarWeeksDate.toLocaleDateString()}</li>
+                                                <li class="detail-list-item">School weeks: ${schoolWeeksDate.toLocaleDateString()}</li>
+                                                <li class="detail-list-item">Difference: ${diffInDays} days later due to holidays</li>
+                                            `;
+                                        })()}
                                     </ul>
                                 </section>
                             </div>

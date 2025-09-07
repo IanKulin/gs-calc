@@ -10,10 +10,9 @@ function createHolidayPeriod(startDate, endDate, name) {
 
 // Default holiday periods for 2025 - these should be configured for your school
 const DEFAULT_HOLIDAYS_2025 = [
-    createHolidayPeriod('2025-07-01', '2025-07-27', 'Term 2 Break'),
-    createHolidayPeriod('2025-09-22', '2025-10-06', 'Term 3 Break'),
-    createHolidayPeriod('2025-12-20', '2026-01-27', 'Summer Holidays')
-    // Add more holidays as needed
+    createHolidayPeriod('2025-04-12', '2025-04-27', 'Term 1 Break'),
+    createHolidayPeriod('2025-07-05', '2025-07-20', 'Term 2 Break'),
+    createHolidayPeriod('2025-09-27', '2025-10-12', 'Term 3 Break')
 ];
 
 function isDateInHolidays(date, holidays = DEFAULT_HOLIDAYS_2025) {
