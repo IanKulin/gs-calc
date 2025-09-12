@@ -57,7 +57,7 @@ function handleFile(file) {
 
 function parseCSV(csvText, filename) {
     const lines = csvText.trim().split('\n');
-    const headers = lines[0].split(',').map(header => header.trim());
+    const headers = lines[0].split(',').map(header => header.trim().replace(/^"(.*)"$/, '$1'));
     
     csvData = [];
     
@@ -66,7 +66,8 @@ function parseCSV(csvText, filename) {
         const record = {};
         
         headers.forEach((header, index) => {
-            record[header] = values[index] ? values[index].trim() : '';
+            const value = values[index] ? values[index].trim().replace(/^"(.*)"$/, '$1') : '';
+            record[header] = value;
         });
         
         csvData.push(record);
