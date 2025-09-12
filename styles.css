@@ -378,6 +378,11 @@ input[type="text"] {
   margin-top: var(--space-1);
 }
 
+.export-section {
+  margin-bottom: var(--space-5);
+  text-align: center;
+}
+
 /* =====================================================
    Holiday Configuration
    ===================================================== */

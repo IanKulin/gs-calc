@@ -267,6 +267,14 @@ function displayResults(filename = null) {
     const atRiskStudents = GoodStandingCalculator.calculateGoodStanding(csvData, new Date(), holidays);
     studentsAtRisk.textContent = atRiskStudents.length;
     
+    // Update export button visibility
+    const exportSection = document.getElementById('exportSection');
+    if (atRiskStudents.length > 0) {
+        exportSection.style.display = 'block';
+    } else {
+        exportSection.style.display = 'none';
+    }
+    
     // Update calculation window display
     const calculationWindowCard = document.getElementById('calculationWindowCard');
     const calculationWindow = document.getElementById('calculationWindow');
@@ -352,4 +360,93 @@ function displayResults(filename = null) {
     
     console.log('Students at Risk:', atRiskStudents);
     console.log('All CSV Data:', csvData);
+}
+
+function generateReport() {
+    const holidays = getConfiguredHolidays();
+    const atRiskStudents = GoodStandingCalculator.calculateGoodStanding(csvData, new Date(), holidays);
+    
+    if (atRiskStudents.length === 0) {
+        return 'GOOD STANDING REPORT\n' +
+               '====================\n\n' +
+               'Generated: ' + new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString() + '\n\n' +
+               'All students are in good standing!\n';
+    }
+
+    let report = 'GOOD STANDING REPORT\n';
+    report += '==================\n\n';
+    report += 'Generated: ' + new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString() + '\n';
+    report += 'Total Records: ' + csvData.length + '\n';
+    report += 'Students at Risk: ' + atRiskStudents.length + '\n';
+    
+    if (atRiskStudents.length > 0) {
+        const firstStudent = atRiskStudents[0];
+        report += 'Calculation Window: ' + firstStudent.calculationWindow.start.toLocaleDateString() + 
+                 ' - ' + firstStudent.calculationWindow.end.toLocaleDateString() + '\n';
+    }
+    
+    report += '\n' + '='.repeat(60) + '\n\n';
+    
+    const sortedStudents = atRiskStudents.sort((a, b) => a.reinstatementDate - b.reinstatementDate);
+    
+    sortedStudents.forEach((student, index) => {
+        report += `STUDENT ${index + 1}: ${student.name}\n`;
+        report += '-'.repeat(40) + '\n';
+        report += `Behaviour Notes: ${student.majorCount}\n`;
+        report += `Controlling Incident: ${student.controllingIncident.toLocaleDateString()}\n`;
+        report += `Good Standing Reinstated: ${student.reinstatementDate.toLocaleDateString()}\n\n`;
+        
+        report += 'Behaviour Records:\n';
+        const sortedIncidents = student.incidents.sort((a, b) => a.date - b.date);
+        sortedIncidents.forEach(incident => {
+            report += `  • ${incident.date.toLocaleDateString()} - ${incident.type}`;
+            report += incident.majorValue === 3 ? ' (= 3 majors)\n' : ' (1 major)\n';
+        });
+        
+        report += '\nHoliday Effect:\n';
+        const hasHolidayImpact = holidays && holidays.length > 0;
+        if (!hasHolidayImpact) {
+            report += '  • Uses calendar weeks (no holidays configured)\n';
+        } else {
+            const calendarWeeksDate = addWeeks(student.controllingIncident, 5);
+            const schoolWeeksDate = student.reinstatementDate;
+            const diffInDays = Math.round((schoolWeeksDate - calendarWeeksDate) / (1000 * 60 * 60 * 24));
+            
+            report += `  • Calendar weeks: Would be ${calendarWeeksDate.toLocaleDateString()}\n`;
+            report += `  • School weeks: ${schoolWeeksDate.toLocaleDateString()}\n`;
+            report += `  • Difference: ${diffInDays} days later due to holidays\n`;
+        }
+        
+        report += '\n' + '='.repeat(60) + '\n\n';
+    });
+    
+    // Add summary section
+    report += 'SUMMARY\n';
+    report += '=======\n\n';
+    
+    sortedStudents.forEach(student => {
+        const firstName = student.name.split(' ')[0];
+        const reinstatementDate = student.reinstatementDate;
+        const formattedDate = `${reinstatementDate.getDate().toString().padStart(2, '0')}/${(reinstatementDate.getMonth() + 1).toString().padStart(2, '0')}`;
+        report += `${firstName} - reinstated ${formattedDate}\n`;
+    });
+    
+    return report;
+}
+
+function downloadReport() {
+    const reportContent = generateReport();
+    const timestamp = new Date().toISOString().split('T')[0].replace(/-/g, ''); // YYYYMMDD format
+    const filename = `${timestamp}-good-standing-report.txt`;
+    
+    const blob = new Blob([reportContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
