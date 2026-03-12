@@ -8,11 +8,11 @@ function createHolidayPeriod(startDate, endDate, name) {
     };
 }
 
-// Default holiday periods for 2025 - these should be configured for your school
+// Default holiday periods for 2026 - these should be configured for your school
 const DEFAULT_HOLIDAYS_2025 = [
-    createHolidayPeriod('2025-04-12', '2025-04-27', 'Term 1 Break'),
-    createHolidayPeriod('2025-07-05', '2025-07-20', 'Term 2 Break'),
-    createHolidayPeriod('2025-09-27', '2025-10-12', 'Term 3 Break')
+    createHolidayPeriod('2026-04-03', '2026-04-19', 'Term 1 Break'),
+    createHolidayPeriod('2026-07-04', '2026-07-19', 'Term 2 Break'),
+    createHolidayPeriod('2026-09-26', '2026-10-11', 'Term 3 Break')
 ];
 
 function isDateInHolidays(date, holidays = DEFAULT_HOLIDAYS_2025) {
